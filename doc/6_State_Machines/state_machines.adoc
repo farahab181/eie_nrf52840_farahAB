@@ -1,0 +1,356 @@
+= State Machines
+:doctype: article
+:imagesdir: imgs
+:source-highlighter: highlight.js
+:toc:
+
+== Introduction
+
+In this lesson we are going to start to write more complex embedded programs.
+To help accomplish this we are going to cover a powerful design pattern used in many embedded systems: State machines.
+
+=== What is a State Machine
+
+A state machine is a way of organizing an event driven system.
+In a state machine we define the system states and how the system transitions between those states.
+
+We often use State transition diagrams to show the states and the transitions between them.
+For example the diagram below shows an example state machine for a traffic light with the criteria for each transition next to the transition arrow.
+
+image::traffic_light_sm.png[]
+
+=== C Language Features
+
+The following C language features will be needed for working with state machines in Zephyr
+
+==== Function pointers
+
+Before we discuss zephyr's state machine API we need to cover a core concept of the C language that is not covered in the intro to C courses.
+
+When a program is executing the CPU runs through the following 3 stages
+
+1. Fetch the next instruction from the system memory
+2. Decode the instruction
+3. Execute the instruction
+
+During the fetch stage the CPU uses a special register called the Program Counter (PC) which stores the address of the next instruction to be fetched.
+When a function is called the address the Program Counter holds is updated to the address of the first instruction of the function.
+Effectively all a function is is a pointer to the location in memory where the first instruction is.
+
+As a function is just a pointer we can store the corresponding address in a pointer variable and use it to call functions dynamically.
+The following listing declares `function_pointer` as a pointer to the function `f` and calls the function via the pointer
+[source,c]
+----
+void f(int);
+
+void (*function_pointer)(int) = f;
+function_pointer(10);
+----
+
+You can also use `typedef` to declare a function pointer type
+[source,c]
+----
+typedef void (*func_p_t)(int); // func_p_t is a pointer to a function returning void and taking int as an arg
+
+void f(int);
+func_p_t func_p = f;
+----
+
+We can use function pointers to dynamically call functions or pass functions as arguments to other methods.
+Function pointers that are passed into other APIs are often referred to as callbacks.
+[source,c]
+----
+typedef void (*func_p_t)(int);
+
+void f(int);
+void g(int);
+
+static const func_p_t my_func_array[] = {f, g};
+
+// Example of using function pointers to dynamically call functions
+for (int i=0; i < 2; i++)
+{
+    my_func_array[i](i); // Calls f(0) when i==0 and g(1) when i==1
+}
+
+// Function using a function pointer as a callback
+void foo(func_p_t callback)
+{
+    callback(100);
+}
+----
+
+The zephyr state machine API makes heavy use of function pointers.
+
+==== Static variables and functions
+
+Static variables and functions are heavily used in embedded systems.
+Static variables appear in 2 contexts, as variables within a function and as local variables within a file.
+
+In a function static variables maintain their value between function calls to the function
+[source, c]
+----
+int increment_return(void) {
+    static int x = 0;
+
+    return x++; // The return of increment_return will be incremented by 1 each call.
+                // If x was not declared static then increment_return would always return 0
+}
+----
+
+Static variables that are declared at file scope are only accessible within the file (also referred to as the translation unit) the variable is declared in.
+Similarly to static variables defined functions that are defined static are only available within the translation unit they are defined in.
+In general static function prototypes should be defined at the top of the corresponding source file rather than in a header file.
+
+==== Enum data types
+
+Enumerated types or enums are a user defined type that allow the developer to define and group integer constants.
+The listing below shows an example of a enum defined for colours.
+[source, c]
+----
+typedef enum colour {
+    RED,
+    GREEN,
+    BLUE
+} colour_t;
+
+colour_t colour = RED;
+----
+
+Enums are often used to define integer constants that are related to each other.
+We will use enums to define the different states of state machines.
+
+=== Implementing a state machine in C
+
+There are many ways you can implement a state machine in C.
+In the section below a few are covered briefly
+
+==== Switch Case State Machine
+
+One of the easiest ways to implement a state machine is with a switch case statement.
+
+[source,c]
+----
+void statemachine_run(int input)
+{
+    static state_t state = STATE0;
+
+    switch (state)
+    {
+        case STATE0:
+            // ...
+            break;
+
+        case STATE1:
+            // ...
+            break;
+
+        case STATE2:
+            // ...
+            break;
+
+        case STATE3:
+            // ...
+            break;
+    }
+}
+----
+In each case you would handle how the particular input is processed for the given state.
+In this case generally `state_t` and the corresponding states are defined in an enum.
+This method has the advantage that it is easy to implement at first, but as our state machine grows, this can quickly grow out of hand.
+
+==== Function Table
+
+Another example of a common pattern for implementing a state machine is a function table.
+In this case each state has a function that runs it placed into a constant list as a function pointer.
+A separate static state variable tracks the current state of the system.
+[source, C]
+----
+typedef void (*state_func_p_t)(int);
+
+void state0_proc(int);
+void state1_proc(int);
+void state2_proc(int);
+void state3_proc(int);
+
+static state_t state = STATE0;
+
+static const state_func_p_t state_table[] = {
+    [STATE0] = state0_proc,
+    [STATE1] = state1_proc,
+    [STATE2] = state2_proc,
+    [STATE3] = state3_proc,
+};
+
+void statemachine_run(int input) {
+    state_table[state](input);
+}
+
+----
+
+
+==== Zephyr State Machine API
+
+Zephyr provides a framework for creating state machines called the state machine framework, which is what we will be using in this lesson.
+The zephyr state machine framework is similar to the function table described above.
+The documentation for the state machine framework is available at: https://docs.zephyrproject.org/latest/services/smf/index.html
+
+== Lesson
+
+. First we want to get git to a clean branch off of the tip of main.
+Run `git fetch upstream main` to fetch the latest changes from the upstream branch
+. Then run `git checkout main` to checkout your local copy of the main branch. If this step fails you likely have files from lesson 4 that are not commited. Commit those files to the lesson 4 branch before continuing
+. Next run `git pull upstream main` to get your main branch synced with the upstream branch.
+. At this point you can check you are in the correct spot either using a tool like the vs code Git Graph extension, gitk or by running the command `git log -1 --oneline` which will tell you that you are on the branch main and are also at the tip of upstream/main. Optionally at this point you can run `git push origin main` to syncronize the updates with your fork.
+. At this point you can create a new branch for lesson 6 by running `git checkout -b lesson-6`
+
+=== Create a simple state machine
+
+To start with we are going to create a simple state machine that blinks an LED.
+
+. The first step in creating a state machine is to define all the states and draw out the state diagram.
+The state diagram is drawn below
++
+image::led_sm.png[]
+This is a rather simple state machine with only 2 states, however as you start to work with more complicated machines this process becomes invaluable.
+. Next we need to enable the state machine framework in kconfig. Similarly to when we enabled the GPIO in lesson 6 we need to enable the state machine framework by adding the `CONFIG_SMF` to the `prj.conf` file in `app`. The `prj.conf` should look like the below afterwards.
++
+image::prj_edits.png[]
+. To organize our code better we are going to split the state machine into a separate C and H file. In the app/src folder create the files `my_state_machine.c` and `my_state_machine.h`. Similarly to when we initially created the main.c file we need to add the new source file to the `app/CMakeLists.txt` file. After adding the new source file the `CMakeLists.txt` file should have the following
++
+image::cmake_edits.png[]
+NOTE: As we have modified the cmake source files you may need to do a clean build which you can either do by deleting the `build` folder or adding the `-t pristine` option when you run `west build`
+. At this point you should stage your changes in git and commit
+. Now we will create 2 function prototypes in the header file we made.
++
+image::header_file.png[]
+. Next we want to include the header file in the `main.c` file and call the init and run methods defined in the header.
++
+image::main_c.png[]
+At this point the rest of the source code will be written within the new my_state_machine.c file
+. To start with in the my_state_machine.c file we will include the `zephyr/smf.h`, `LED.h`, and `my_state_machine.h` files and create the functions from the header which will be left blank for now.
++
+image::initial_src.png[]
+. At this point we need to create our states.
+Zephyr uses two data structures to define the states.
+The first is an enum with each of the states mapped to a value in the enum.
+Each state should be given a unique name that is descriptive of what the state is doing.
++
+The second structure is an array that defines the following functions for each state within the `smf_state` struct
+
+* entry: The entry function is called whenever the corresponding state is entered.
+* run: The corresponding states run function is called every time the state machine is updated.
+* exit: The exit function is called whenever the corresponding state is exited.
+
++
+Zephyr provides the `SMF_CREATE_STATE` macro to easily fill our the `smf_state struct`.
+If there is no action to be preformed on entry or exit they can be defined as NULL.
+The SMF_CREATE_STATE macro also takes two additional arguments for creating hierarchical state machines, but those are beyond the scope of this course and can be left as null.
+For the LED blink state machine we are making the enum and states array are defined below.
+In this case we will not need exit functions so they are left null.
+
++
+image::states_created.png[]
+. Zephyr uses a struct we define to keep track of the state of the state machine.
+We can also use this struct to define and keep track of variables needed by the state machine.
+For the LED state machine we will add a counter to this struct to keep track of when we need to change states.
++
+image::state_object_creation.png[]
+. At this point we have enough that we can fill out the init and run function we made earlier but left empty.
+In the init function we will use the zephyr `smf_set_initial` to set the initial state of the state machine and in the run function we will use the zephyr `smf_run_state` to call the run function of the current state.
+For the LED state machine these functions are defined below
++
+image::init_and_run_definition.png[]
+. Finally we can define the rest of the functions for our states.
+In the state entry functions we will set the LED either on or off corresponding to the on and off state respectively.
+In the state run function we will update the counter defined in the state machine structure and if the counter is above 500 change to the next state.
+To change states we will use the zephyr `smf_set_state` function.
+The run function must return the `smf_state_result` enum which for non hierarchical state machines should always return `SMF_EVENT_HANDLED`.
+The complete definitions for our state machine are given below
++
+image::state_function_definitions.png[]
+At this point you should be able to build and flash the board and see the LED blink at about 1 Hz.
+If you haven't already done so commit your changes to the lesson 6 branch
+
+=== Event driven state machine
+
+Current our state machine is updated every time the main thread exits sleep.
+In some cases we would rather have an input like a button or some other event trigger the state machine.
+While we could wake the CPU up from sleep, poll to see if the button has been pressed, and process the state if appropriate on a regular interval, this would be inefficient.
+Let's modify our state machine to instead trigger on a button update directly.
+
+. The first step for us to do this is to remove the sleep k_sleep call within main.
++
+image::main_no_sleep.png[]
+. Now the rest of our work will be updating the state machine within the my_state_machine.c file.
+First we need to include the button header and the zephyr kernel header.
++
+image::state_machine_updated_headers.png[]
+. To have our state machine update on a button press we will use the zephyr event system.
+For more information on how the event system works, and how you can define your own events read the https://docs.zephyrproject.org/latest/kernel/services/synchronization/events.html[zephyr documentation].
+The button header defines an event for each button being pressed within a bitfield.
+We will first need to update the state machine object we created to track the events that have occured.
++
+image::state_machine_event_track.png[]
+. We can then use zephyr's `k_event_wait_safe` API to wait for one of these button events to be triggered.
+This API returns the events that have occurred, which we will write to the event field we just added to the state machine object.
++
+image::state_machine_event_run.png[]
+. Finally we can update the state run functions to read the events and if the event we want has occurred, transition state.
+In this case I chose to transition from the on to off state if button 0 was pressed, and off to on if button 1 was pressed.
++
+image::state_machine_state_events.png[]
++
+At this point you can build and flash the project and should see the state machine update with the button presses.
+If you add some extra prints you should also see that the main while loop is now only being updated on a button event.
+You should commit your changes to git at this point.
+
+== Exercise
+
+Complete the following exercises. Make sure to use git to track your changes.
+
+. Modify the state machine we created to use an exit function for each state rather than an entry function.
+. Create a state machine for the following state diagram
++
+image::exercise_sm.png[]
+For each state also print upon entering and exiting the state to the console
+. Rewrite the password lock exercise from lesson 4 using a state machine.
+
+== Mini Project
+
+This week's exercise is intended to pull together all of the content taught in EiE so far and is meant to be a mini project.
+You might not finish the entire exercise during this week's session but you are encouraged to try to finish it before winter semester.
+There are parts of this exercise where you'll be told to collaborate, but you should do all other parts on your own to get the most out of this exercise.
+
+=== Specifications
+
+Create a Finite State Machine (FSM) based program that follows all the following criteria:
+
+* There should be a state where the board accepts input from BTN0 and BTN1 to enter an 8-bit ASCII code.
+  The user should be able to click BTN2 to reset the bits already entered (in case they make a mistake), and they should be able to click BTN3 to save the ASCII code.
+  LED0 and LED1 should blink when the corresponding button was clicked so the user knows their input has been detected.
+  While in this state, LED3 should blink at 1 Hz.
+* After a single ASCII code has been saved, the user should be able to:
+** Enter another ASCII code (so that they can create a string of characters that are saved into the program) by using BTN0 and BTN1
+** Click BTN2 to delete the entire string they've entered so far and go back to the character entry state
+** Click BTN3 to save the entire string they've entered so far. While in this state, LED3 should blink at 4 Hz.
+* When the user decides to save the string they entered, they should be able to:
+** Click BTN2 to delete the string they entered and go back to the entry state
+** Click BTN3 to send it to the serial monitor
+   While in this state, LED3 should blink at 16 Hz.
+* At any point, the user should be able to hold down BTN0 and BTN1 for 3 seconds to go to a special "standby" state where all four LEDs gently pulse between fully off and fully on using PWM to vary brightness.
+  The user should be able to click any button to exit this state and go back to whatever state they were just in.
+
+### Instructions
+
+1. Create a finite state machine transition diagram that captures all the above requirements, compare it with a friend and identify gaps/uncertainties in the specification provided.
+   Try to address all possible behaviour in your state diagram.
+   You can do the diagram in whatever way you are most familiar (pencil + paper, tablet, plantuml, etc)
+   - Note: it's very common as an engineer to be given an incomplete or confusing specification, if there's a case that wasn't addressed in the specification above (there are several) it is up to you to make an assumption about what would be a reasonable outcome
+2. Implement the state machine you've just designed
+3. Test your project by going through each use case and make sure it follows the specifications, if it does, show it to a leader
+
+### Tips
+
+- Try to incorporate incremental design, this will make it easier to keep track of what has and hasn't been finished, and it will prevent you from getting intimidated by the bigger picture. It is recommended that you make a git commit after each logical step in your implementation.
+- Use detailed printk statements throughout your code to make debugging easier
