@@ -1,0 +1,230 @@
+GIT COMMAND CHEAT SHEET
+========================
+
+SECTION 1: TERMINAL NAVIGATION
+-------------------------------
+
+pwd
+    Displays the current directory.
+
+ls
+    Lists files and directories.
+
+ls -a
+    Lists all files, including hidden files.
+
+cd directory_name
+    Navigates into a directory.
+
+cd ..
+    Moves one directory level up.
+
+cd /d/eie_nrf52840_FA
+    Opens my personal nRF52840 repository.
+
+code .
+    Opens the current directory in VS Code.
+
+touch filename.txt
+    Creates an empty file if it does not exist.
+
+
+SECTION 2: REPOSITORY INSPECTION
+--------------------------------
+
+git status
+    Displays the active branch, modified files,
+    staged files and synchronization status.
+
+git branch
+    Lists local branches.
+    An asterisk identifies the active branch.
+
+git branch -a
+    Lists local and remote-tracking branches.
+
+git branch --show-current
+    Displays the currently active branch.
+
+git remote -v
+    Displays configured remote repository URLs.
+
+git log --oneline
+    Displays a compact commit history.
+
+git log --oneline --graph --all
+    Visualizes commit and branch history.
+
+git diff
+    Displays unstaged changes.
+
+git diff --staged
+    Displays staged changes.
+
+git rev-parse --show-toplevel
+    Displays the root directory of the repository.
+
+
+SECTION 3: BRANCH MANAGEMENT
+-----------------------------
+
+git branch lesson2
+    Creates a branch named lesson2.
+
+git checkout lesson2
+    Switches to the lesson2 branch.
+
+git switch lesson2
+    Modern alternative for switching branches.
+
+git checkout main
+    Switches back to the main branch.
+
+git switch -c lesson2
+    Creates and switches to a new branch
+    in a single operation.
+
+
+SECTION 4: SAVING CHANGES
+-------------------------
+
+git add git_cheatsheet.txt
+    Stages the specified file for a commit.
+
+git add .
+    Stages changes within the current directory.
+
+git commit -m "Add Git cheat sheet"
+    Creates a commit from staged changes.
+
+git commit --no-edit
+    Creates a commit using an existing default
+    message when one is available.
+    Useful for completing a pending merge.
+
+
+SECTION 5: REMOTE REPOSITORIES
+-------------------------------
+
+origin
+    My personal GitHub repository:
+    https://github.com/farahab181/eie_nrf52840_farahAB.git
+
+upstream
+    Original tutorial repository:
+    https://github.com/eiefirmware/eie_nrf52840.git
+
+git remote add upstream https://github.com/eiefirmware/eie_nrf52840.git
+    Adds the original repository as upstream.
+    Only necessary if upstream is missing.
+
+git fetch upstream main
+    Downloads upstream main updates without
+    integrating them into the active branch.
+
+git fetch origin main
+    Downloads updates from my GitHub fork.
+
+git pull
+    Fetches and integrates changes from the
+    current branch's configured tracking branch.
+
+git pull upstream main
+    Fetches and integrates upstream main
+    into the currently active local branch.
+
+git pull --no-rebase --no-edit origin main
+    Fetches and merges origin/main.
+    Accepts the default merge commit message.
+
+git push origin main
+    Uploads local main commits to my GitHub fork.
+
+git push -u origin lesson2
+    Publishes lesson2 to my GitHub fork and
+    configures its remote tracking branch.
+
+
+SECTION 6: MERGING AND REBASING
+-------------------------------
+
+git merge lesson2
+    Integrates lesson2 into the active branch.
+
+git merge upstream/main
+    Integrates fetched upstream/main changes
+    into the active branch.
+
+git rebase main
+    Replays the active branch's unique commits
+    on top of main, rewriting their commit IDs.
+
+git merge --abort
+    Attempts to cancel an unfinished merge.
+
+git rebase --abort
+    Cancels an unfinished rebase.
+
+
+SECTION 7: TERMINAL AND VIM RECOVERY
+------------------------------------
+
+Esc
+    Returns Vim to normal mode.
+
+Ctrl + [
+    Alternative to Esc in Vim.
+
+:wq
+    Saves and exits Vim.
+
+:q!
+    Exits Vim without saving file changes.
+
+Ctrl + C
+    Interrupts the current terminal operation.
+    Does not necessarily cancel a pending merge.
+
+reset
+    Resets the terminal display and settings.
+
+git status
+    Always check repository state after an
+    interrupted Git operation.
+
+
+SECTION 8: IMPORTANT CONCEPTS
+-------------------------------
+
+HEAD
+    Identifies the current checkout position.
+
+Working directory
+    Files currently available for editing.
+
+Staging area
+    Changes selected for the next commit.
+
+Commit
+    Recorded snapshot of the project's state.
+
+Branch
+    Movable reference to a commit.
+
+Remote
+    Named reference to another repository.
+
+Fetch
+    Downloads repository updates.
+
+Pull
+    Downloads and integrates updates.
+
+Push
+    Publishes local commits.
+
+Merge
+    Combines development histories.
+
+Rebase
+    Replays commits onto a different base.
