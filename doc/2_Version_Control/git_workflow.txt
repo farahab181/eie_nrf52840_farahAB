@@ -1,0 +1,268 @@
+GIT WORKFLOW FOR FUTURE LESSONS
+========================================
+
+           START
+             │
+             ▼
+      git checkout main
+             │
+      git pull origin main
+             │
+             ▼
+    Create FA-lesson# branch
+             │
+             ▼
+       Develop and test ◄────────┐
+             │                   │
+          git add                │
+             │                   │
+         git commit              │
+             │                   │
+      Lesson completed? ── No ───┘
+             │
+            Yes
+             ▼
+          git push
+             │
+         git status
+             │
+             ▼
+        NEXT LESSON
+
+
+
+STEP 0: OPEN MY PERSONAL REPOSITORY
+----------------------------------------
+
+cd /d/eie_nrf52840_FA
+
+git status
+
+    Check the current branch and whether there
+    are any unsaved or uncommitted changes.
+
+
+STEP 1: SWITCH TO MAIN
+----------------------------------------
+
+git checkout main
+
+    Return to the primary development branch.
+
+
+STEP 2: UPDATE MY LOCAL REPOSITORY
+----------------------------------------
+
+git pull --no-rebase --no-edit origin main
+
+    Download and merge updates from my
+    personal GitHub repository.
+
+
+OPTIONAL: UPDATE FROM THE ORIGINAL EIE REPO
+----------------------------------------
+
+git fetch upstream main
+
+    Download updates from the original EIE repo.
+
+git merge --no-edit upstream/main
+
+    Integrate the downloaded updates into main.
+
+git push origin main
+
+    Publish the updated main branch to my fork.
+
+
+STEP 3: CREATE A LESSON BRANCH
+----------------------------------------
+
+git branch FA-lesson3
+git checkout FA-lesson3
+
+    Create a separate branch for the lesson
+    and switch to it.
+
+ALTERNATIVE (instead of both commands):
+
+git checkout -b FA-lesson3
+
+IF THE BRANCH ALREADY EXISTS:
+
+git checkout FA-lesson3
+git merge --no-edit main
+
+    Switch to the existing branch and
+    integrate the latest main updates.
+
+Replace the lesson number as required.
+
+
+STEP 4: WORK ON THE LESSON
+----------------------------------------
+
+code .
+
+    Open the current directory in VS Code.
+
+Complete the lesson tasks:
+    - Write code.
+    - Modify files.
+    - Build firmware.
+    - Test hardware.
+    - Debug problems.
+    - Document findings.
+
+
+STEP 5: SAVE A MILESTONE
+----------------------------------------
+
+git status
+
+    Identify new and modified files.
+
+git diff
+
+    Review unstaged changes.
+
+git add filename
+
+    Stage a specific file.
+
+OR:
+
+git add .
+
+    Stage all changes in the current directory
+    and its subdirectories.
+
+git diff --staged
+
+    Review what will be committed.
+
+git commit -m "Describe completed milestone"
+
+    Save the milestone locally.
+
+Repeat this step throughout the lesson.
+
+
+STEP 6: PUSH TO MY GITHUB REPOSITORY
+----------------------------------------
+
+FIRST PUSH:
+
+git push -u origin FA-lesson3
+
+    Publish the lesson branch and establish
+    remote tracking.
+
+SUBSEQUENT PUSHES:
+
+git push
+
+    Upload additional committed changes.
+
+
+STEP 7: VERIFY EVERYTHING
+----------------------------------------
+
+git status
+
+    Confirm the working tree is clean.
+
+git branch -a
+
+    Display local and remote-tracking branches.
+
+git log --oneline -5
+
+    Display the five most recent commits.
+
+
+STEP 8: IF A PUSH IS REJECTED
+----------------------------------------
+
+git fetch origin
+
+git log --oneline --left-right HEAD...origin/FA-lesson3
+
+    Compare local and remote branch histories.
+
+If the remote changes belong to my work:
+
+git pull --no-rebase --no-edit origin FA-lesson3
+
+    Integrate the remote changes.
+
+git push
+
+    Attempt to publish again after resolving
+    any conflicts.
+
+Do not force push without understanding
+which commits would be overwritten.
+
+
+STEP 9: START THE NEXT LESSON
+----------------------------------------
+
+git status
+git checkout main
+git pull --no-rebase --no-edit origin main
+git checkout -b FA-lesson4
+
+    Repeat the development workflow.
+
+
+QUICK RECOVERY COMMANDS
+========================================
+
+Ctrl + C
+    Interrupt the current terminal operation.
+
+git status
+    Check repository state after interruption.
+
+git commit --no-edit
+    Complete a pending merge commit when
+    there are no unresolved conflicts.
+
+git merge --abort
+    Cancel an unfinished merge.
+
+reset
+    Restore terminal display settings.
+
+
+MY REPOSITORY CONFIGURATION
+========================================
+
+Local directory:
+D:\eie_nrf52840_FA
+
+Git Bash:
+ /d/eie_nrf52840_FA
+
+origin:
+https://github.com/farahab181/eie_nrf52840_farahAB.git
+
+upstream:
+https://github.com/eiefirmware/eie_nrf52840.git
+
+
+PERSONAL RULES
+========================================
+
+1. Always check the active branch before working.
+2. Keep main as the development baseline.
+3. Use FA-lesson# for my personal lesson branches.
+4. Commit at meaningful milestones.
+5. Review changes before committing.
+6. Push completed work to GitHub.
+7. Do not overwrite existing remote work.
+8. Keep my personal work separate from AI work.
+9. Remember that committing is local and
+   pushing publishes commits remotely.
+10. Pushing a branch does not merge it into main.
